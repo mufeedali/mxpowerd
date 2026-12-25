@@ -1,9 +1,9 @@
 //! What the policy ([`crate::policy`]) works from. Plain values for now,
 //! from the service's environment until the configuration has them:
 //!
-//! - `MECHANIX_SUSPEND=1`: the device suspends when it sleeps. Off by
-//!   default, as not every device resumes: sleep then locks and turns the
-//!   screen off, and the system stays up.
+//! - `MECHANIX_SUSPEND=0`: the device never suspends, for one that doesn't
+//!   resume: sleep only locks and turns the screen off, and the system
+//!   stays up. Suspending is the default.
 //! - `MECHANIX_POWER_KEY=sleep`: the key sleeps at once; otherwise it locks
 //!   and turns the screen off, and idle sleeps soon after.
 //!
@@ -71,7 +71,7 @@ impl Resource for Settings {}
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            suspend: false,
+            suspend: true,
             power_key: PowerKeyAction::default(),
             long_press: Duration::from_millis(500),
             battery: Profile::default(),
@@ -85,7 +85,7 @@ impl Settings {
     pub fn from_env() -> Settings {
         let var = |name| std::env::var(name).ok();
         Settings {
-            suspend: var("MECHANIX_SUSPEND").as_deref() == Some("1"),
+            suspend: var("MECHANIX_SUSPEND").as_deref() != Some("0"),
             power_key: match var("MECHANIX_POWER_KEY").as_deref() {
                 Some("sleep") => PowerKeyAction::Sleep,
                 _ => PowerKeyAction::default(),

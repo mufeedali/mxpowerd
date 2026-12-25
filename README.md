@@ -42,7 +42,7 @@ The mxconfig namespace `org.mechanix.power` (`schema/org.mechanix.power.toml`) h
 
 The rest come from the service's environment until the configuration has them (a drop-in for `mxpowerd.service`):
 
-- `MECHANIX_SUSPEND=1`: suspend when sleeping. Off by default, as not every device resumes: sleep then locks and turns the screen off, and the system stays up.
+- `MECHANIX_SUSPEND=0`: never suspend, for a device that doesn't resume: sleep only locks and turns the screen off, and the system stays up. Suspending is the default.
 - `MECHANIX_POWER_KEY=sleep`: the key sleeps at once. Otherwise it locks and turns the screen off, and idle sleeps 10 s later.
 
 Idle has a profile per power source (UPower's `OnBattery`): the timeouts, the lock grace, and whether idle sleeps at all. Both are the same for now.
