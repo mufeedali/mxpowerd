@@ -39,11 +39,9 @@ The mxconfig namespace `org.mechanix.power` (`schema/org.mechanix.power.toml`) h
 
 - `screen.timeout`: seconds without input before the screen goes off (default 60, 10 to 1800). It dims a fifth of the timeout before, at most 7 s, and locks 5 s after.
 - `screen.keep_awake`: the user's keep-awake, saved when it changes and applied at start.
-
-The rest come from the service's environment until the configuration has them (a drop-in for `mxpowerd.service`):
-
-- `MECHANIX_SUSPEND=1`: suspend when sleeping. Off by default, as not every device resumes: sleep then locks and turns the screen off, and the system stays up.
-- `MECHANIX_POWER_KEY=sleep`: the key sleeps at once. Otherwise it locks and turns the screen off, and idle sleeps 10 s later.
+- `sleep.power_key`: `screen-off` (default) locks and turns the screen off, and idle sleeps 10 s later; `sleep` sleeps at once. `MECHANIX_POWER_KEY=sleep` in the service's environment overrides it.
+- `sleep.when_idle`: whether idle ends in sleep (default on). Off, idle only locks and turns the screen off.
+- `sleep.suspend`: suspend when sleeping. Off by default, as not every device resumes: sleep then locks and turns the screen off, and the system stays up. A managed key: the OS sets it in its vendor or admin file (`/usr/lib/mechanix/power/config.toml`) for a device that resumes. `MECHANIX_SUSPEND=1` in the service's environment also turns it on.
 
 Idle has a profile per power source (UPower's `OnBattery`): the timeouts, the lock grace, and whether idle sleeps at all. Both are the same for now.
 

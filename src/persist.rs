@@ -13,6 +13,11 @@
 //!   key from anywhere else applies. The two only act on a difference, so
 //!   a write coming back as a change does nothing.
 //!
+//! - `sleep.power_key`, `sleep.when_idle`: what a press of the power key
+//!   does, and whether idle ends in sleep, on battery and on AC.
+//! - `sleep.suspend`: whether sleeping suspends, a managed key the OS sets
+//!   for devices that resume; `MECHANIX_SUSPEND=1` still turns it on.
+//!
 //! If the namespace fails to open, the defaults stand and keep-awake isn't
 //! saved.
 
@@ -24,7 +29,7 @@ use config::prelude::*;
 
 use crate::events::SetKeepAwake;
 use crate::inhibit::KeepAwake;
-use crate::settings::Settings;
+use crate::settings::{PowerKeyAction, Settings};
 
 mod schema {
     use config::mxconfig;
@@ -33,7 +38,7 @@ mod schema {
 }
 
 use schema::PowerSettings;
-use schema::power_settings::Change;
+use schema::power_settings::{Change, SleepPowerKey};
 
 const KEEP_AWAKE: &str = "screen.keep_awake";
 /// The timeout's bounds, as the schema has them: a value past them (from
@@ -73,10 +78,17 @@ fn on_config(app: &mut App, ConfigEvent(event): &ConfigEvent<PowerSettings>) {
             let screen = config.screen();
             apply_timeout(app, screen.timeout());
             apply_keep_awake(app, screen.keep_awake());
+            let sleep = config.sleep();
+            apply_power_key(app, sleep.power_key());
+            apply_sleep_when_idle(app, sleep.when_idle());
+            apply_suspend(app, sleep.suspend());
         }
         Event::Changed(change) => match change {
             Change::ScreenTimeout(secs) => apply_timeout(app, *secs),
             Change::ScreenKeepAwake(on) => apply_keep_awake(app, *on),
+            Change::SleepPowerKey(action) => apply_power_key(app, *action),
+            Change::SleepWhenIdle(on) => apply_sleep_when_idle(app, *on),
+            Change::SleepSuspend(on) => apply_suspend(app, *on),
         },
         Event::OpenFailed(e) => {
             eprintln!("mxpowerd: settings did not open, the defaults stand: {e}");
@@ -109,6 +121,36 @@ fn apply_timeout(app: &mut App, secs: i64) {
         let mut s = app.resource_mut::<Settings>();
         s.battery.blank_after = Some(timeout);
         s.ac.blank_after = Some(timeout);
+    }
+}
+
+fn apply_power_key(app: &mut App, action: SleepPowerKey) {
+    let action = match action {
+        SleepPowerKey::ScreenOff => PowerKeyAction::TurnOffScreen,
+        SleepPowerKey::Sleep => PowerKeyAction::Sleep,
+    };
+    if app.resource::<Settings>().power_key != action {
+        app.resource_mut::<Settings>().power_key = action;
+    }
+}
+
+fn apply_sleep_when_idle(app: &mut App, on: bool) {
+    let differs = {
+        let s = app.resource::<Settings>();
+        s.battery.sleep_when_idle != on || s.ac.sleep_when_idle != on
+    };
+    if differs {
+        let mut s = app.resource_mut::<Settings>();
+        s.battery.sleep_when_idle = on;
+        s.ac.sleep_when_idle = on;
+    }
+}
+
+/// The environment's `MECHANIX_SUSPEND=1` stands over a setting that's off.
+fn apply_suspend(app: &mut App, on: bool) {
+    let on = on || Settings::suspend_from_env();
+    if app.resource::<Settings>().suspend != on {
+        app.resource_mut::<Settings>().suspend = on;
     }
 }
 

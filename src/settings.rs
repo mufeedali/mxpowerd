@@ -1,11 +1,14 @@
-//! What the policy ([`crate::policy`]) works from. Plain values for now,
-//! from the service's environment until the configuration has them:
+//! What the policy ([`crate::policy`]) works from: the defaults and the
+//! environment's overrides, then the user's settings as they open and change
+//! ([`crate::persist`]):
 //!
 //! - `MECHANIX_SUSPEND=1`: the device suspends when it sleeps. Off by
 //!   default, as not every device resumes: sleep then locks and turns the
-//!   screen off, and the system stays up.
+//!   screen off, and the system stays up. The `sleep.suspend` setting does
+//!   the same.
 //! - `MECHANIX_POWER_KEY=sleep`: the key sleeps at once; otherwise it locks
-//!   and turns the screen off, and idle sleeps soon after.
+//!   and turns the screen off, and idle sleeps soon after. It overrides the
+//!   `sleep.power_key` setting.
 //!
 //! Idle has one [`Profile`] per power source. Both are the same for now;
 //! they are separate so that on AC can differ later without touching the
@@ -81,11 +84,16 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Whether the environment turns suspending on.
+    pub fn suspend_from_env() -> bool {
+        std::env::var("MECHANIX_SUSPEND").as_deref() == Ok("1")
+    }
+
     /// The defaults, with the environment's overrides.
     pub fn from_env() -> Settings {
         let var = |name| std::env::var(name).ok();
         Settings {
-            suspend: var("MECHANIX_SUSPEND").as_deref() == Some("1"),
+            suspend: Settings::suspend_from_env(),
             power_key: match var("MECHANIX_POWER_KEY").as_deref() {
                 Some("sleep") => PowerKeyAction::Sleep,
                 _ => PowerKeyAction::default(),

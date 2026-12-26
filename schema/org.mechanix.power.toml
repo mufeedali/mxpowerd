@@ -19,3 +19,28 @@ type = "bool"
 default = false
 label = "Keep awake"
 description = "The user keeps the screen on: it neither dims nor goes off for being idle, and the device doesn't sleep for it. Apps may still ask for the same on their own."
+
+[groups.sleep]
+label = "Sleep"
+order = 20
+
+[keys.sleep.power_key]
+type = "enum"
+values = ["screen-off", "sleep"]
+default = "screen-off"
+env = "MECHANIX_POWER_KEY"
+label = "Power button"
+description = "What a press of the power button does while the screen is on: lock and turn the screen off, with idle sleeping soon after, or sleep at once. Holding it opens the power menu."
+
+[keys.sleep.when_idle]
+type = "bool"
+default = true
+label = "Sleep when idle"
+description = "Sleep once the screen has gone off and locked for being idle. Off, idle only locks and turns the screen off."
+
+[keys.sleep.suspend]
+type = "bool"
+default = false
+managed = true
+label = "Suspend"
+description = "The device suspends when it sleeps. Off by default, as not every device resumes: sleep then locks and turns the screen off, and the system stays up. The OS sets it for devices that resume."
